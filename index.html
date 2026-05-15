@@ -1,0 +1,2321 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>התנ"ך היומי - קונסולת ניהול</title>
+  <style>
+    :root {
+      --bg: #f3eee4;
+      --panel: #ffffff;
+      --ink: #163149;
+      --muted: #5b6f80;
+      --line: #dce5ee;
+      --accent: #0c4d7f;
+      --accent2: #2f79b7;
+      --holiday: #f1f1f1;
+      --shabbat: #e9e9e9;
+      --study: #f4f9ff;
+      --locked: #eef2f6;
+      --done: #effaf1;
+      --shadow: 0 12px 28px rgba(22, 49, 73, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(12, 77, 127, 0.12), transparent 28%),
+        radial-gradient(circle at bottom right, rgba(47, 121, 183, 0.1), transparent 22%),
+        var(--bg);
+      color: var(--ink);
+    }
+
+    .page {
+      max-width: 1650px;
+      margin: 0 auto;
+      padding: 22px;
+    }
+
+    .hero {
+      border-radius: 22px;
+      padding: 24px;
+      color: #fff;
+      background: linear-gradient(135deg, #17324a 0%, #234a67 100%);
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+
+    .hero h1 {
+      margin: 0;
+      font-size: clamp(1.8rem, 3.2vw, 2.8rem);
+    }
+
+    .hero p {
+      margin: 8px 0 0;
+      color: #d5e6f3;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .tab-btn {
+      border: 1px solid #bfd1e1;
+      background: #fff;
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 10px 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all .16s ease;
+    }
+
+    .tab-btn:hover {
+      transform: translateY(-1px);
+      border-color: #8eb0ca;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      border-color: transparent;
+      color: #fff;
+      box-shadow: none;
+    }
+
+    .status {
+      margin-bottom: 12px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid #c8deef;
+      background: #f5fbff;
+      color: var(--muted);
+      font-size: .94rem;
+    }
+
+    .status.loading::before {
+      content: "";
+      display: inline-block;
+      width: 13px;
+      height: 13px;
+      margin-left: 8px;
+      border: 2px solid #c7dcec;
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .75s linear infinite;
+      vertical-align: middle;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .panel {
+      display: none;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 8px 24px rgba(22, 49, 73, 0.08);
+    }
+
+    .panel.active { display: block; }
+
+    .global-header {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 4px 12px rgba(22, 49, 73, 0.05);
+    }
+
+    .header-section {
+      margin-bottom: 12px;
+    }
+
+    .header-section:last-child {
+      margin-bottom: 0;
+    }
+
+    .header-title {
+      font-size: .9rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .header-title::before {
+      content: "";
+      display: inline-block;
+      width: 3px;
+      height: 18px;
+      background: var(--accent);
+      border-radius: 2px;
+    }
+
+    .books-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .book-category {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .book-category-label {
+      font-size: .7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: #7c8d9f;
+      letter-spacing: 0.5px;
+      margin-right: 4px;
+    }
+
+    .book-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: .86rem;
+      border: 3px solid #ccc;
+      background: #ffffff;
+      color: #000;
+      font-weight: 700;
+    }
+
+    .book-item .dot {
+      width: 8px;
+      height: 8px;
+    }
+
+    .cat-torah { --cat-color: #e85d75; }
+    .cat-torah .book-item { border-color: #e85d75; background: #ffffff; }
+    .cat-torah .dot { background: #e85d75; }
+
+    .cat-neviim { --cat-color: #2f79b7; }
+    .cat-neviim .book-item { border-color: #2f79b7; background: #ffffff; }
+    .cat-neviim .dot { background: #2f79b7; }
+
+    .cat-ketuvim { --cat-color: #36a26d; }
+    .cat-ketuvim .book-item { border-color: #36a26d; background: #ffffff; }
+    .cat-ketuvim .dot { background: #36a26d; }
+
+    .status-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid #dce5ee;
+    }
+
+    .legend, .book-summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .legend-item, .book-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: .8rem;
+      border: 1px solid #d4e2ef;
+      background: #f9fcff;
+      color: #2f485d;
+    }
+
+    .book-pill {
+      font-weight: 700;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      flex: 0 0 10px;
+    }
+
+    .daily-card {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      background: #fff;
+    }
+
+    .daily-date {
+      margin: 0 0 6px;
+      color: var(--muted);
+      font-size: .95rem;
+    }
+
+    .daily-title {
+      margin: 0 0 10px;
+      font-size: 1.45rem;
+      color: #102b44;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .topic-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: .78rem;
+      border: 1px solid #d4e2ef;
+      border-radius: 999px;
+      padding: 4px 10px;
+      background: #f9fcff;
+    }
+
+    .daily-text {
+      margin: 0;
+      white-space: pre-wrap;
+      line-height: 1.65;
+      color: #2e4252;
+    }
+
+    .daily-links {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+      align-items: center;
+    }
+
+    .link-btn, .action-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 9px 12px;
+      border-radius: 9px;
+      border: 1px solid #bcd4e7;
+      background: #f6fbff;
+      text-decoration: none;
+      color: var(--accent);
+      font-weight: 700;
+      font-size: .88rem;
+      cursor: pointer;
+    }
+
+    .action-btn:disabled {
+      opacity: .45;
+      cursor: not-allowed;
+    }
+
+    .audio-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .audio-box {
+      border: 1px solid #d5e4f0;
+      border-radius: 10px;
+      padding: 10px;
+      background: #f9fcff;
+    }
+
+    .audio-box h4 {
+      margin: 0 0 8px;
+      font-size: .92rem;
+    }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .monthly-table-wrap {
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+    }
+
+    .monthly-yearly-table {
+      width: 100%;
+      min-width: 1800px;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    .monthly-yearly-table th,
+    .monthly-yearly-table td {
+      border-bottom: 1px solid #e4edf5;
+      border-left: 1px solid #ecf2f8;
+      padding: 8px;
+      vertical-align: top;
+      text-align: right;
+    }
+
+    .monthly-yearly-table th:last-child,
+    .monthly-yearly-table td:last-child {
+      border-left: 0;
+    }
+
+    .monthly-yearly-table th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: #f7fbff;
+      color: #1e3f59;
+      font-size: .82rem;
+      white-space: nowrap;
+    }
+
+    .month-name-cell {
+      width: 160px;
+      min-width: 160px;
+      background: #f8fbff;
+      font-weight: 800;
+      color: #1d3b52;
+      position: sticky;
+      right: 0;
+      z-index: 1;
+    }
+
+    .monthly-day-cell {
+      min-height: 74px;
+      background: #fff;
+      padding: 4px;
+    }
+
+    .monthly-day-header {
+      width: 58px;
+      min-width: 58px;
+      text-align: center;
+      font-weight: 800;
+      font-size: .75rem;
+    }
+
+    .monthly-empty {
+      color: #8ca0b2;
+      font-size: .78rem;
+    }
+
+    .monthly-item {
+      width: 100%;
+      border: 1px solid #dde9f2;
+      border-right: 4px solid #b8cfe0;
+      border-radius: 6px;
+      background: #fff;
+      padding: 4px;
+      text-align: center;
+      cursor: pointer;
+      color: #1f3c53;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      overflow: hidden;
+    }
+
+    .monthly-item.shabbat {
+      background: #ffffff;
+      border: 2px solid #000;
+    }
+
+    .monthly-item.no-study {
+      background: var(--holiday);
+    }
+
+    .monthly-item.drag-source {
+      opacity: .5;
+    }
+
+    .monthly-item.drag-target {
+      outline: 2px solid #2f79b7;
+      outline-offset: -2px;
+    }
+
+    .monthly-item .meta {
+      font-size: .60rem;
+      color: #000;
+      line-height: 1.15;
+      word-break: keep-all;
+      overflow-wrap: normal;
+    }
+
+    .monthly-item .hebrew-date {
+      font-size: .70rem;
+      line-height: 1.0;
+      font-weight: 700;
+      color: #14334b;
+      margin-bottom: 3px;
+    }
+
+    .monthly-item.locked {
+      box-shadow: inset 0 0 0 2px #9ab1c6;
+    }
+
+    .monthly-item.done {
+      background: #effaf1;
+    }
+
+    .month {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #fff;
+      overflow: hidden;
+    }
+
+    .month-head {
+      padding: 9px 11px;
+      font-weight: 800;
+      border-bottom: 1px solid #d7e4f0;
+      background: linear-gradient(180deg, #f7fbff, #edf6fd);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .month-count {
+      font-size: .78rem;
+      font-weight: 700;
+      color: #315270;
+      background: #fff;
+      border: 1px solid #d4e4f0;
+      border-radius: 999px;
+      padding: 4px 8px;
+      white-space: nowrap;
+    }
+
+    .weekdays,
+    .days {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+      padding: 10px;
+    }
+
+    .weekday {
+      text-align: center;
+      font-size: .72rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .day {
+      min-height: 74px;
+      border: 1px solid #dee8f0;
+      border-radius: 10px;
+      padding: 5px;
+      background: #fff;
+      cursor: pointer;
+      overflow: hidden;
+      position: relative;
+      text-align: right;
+      transition: transform .12s ease, box-shadow .12s ease;
+    }
+
+    .day:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(22, 49, 73, 0.15);
+    }
+
+    .day::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: 0;
+      left: 0;
+      height: 4px;
+      background: #cfdbe7;
+    }
+
+    .day.empty {
+      cursor: default;
+      background: #fafafa;
+      border-style: dashed;
+    }
+
+    .day.empty::before { display: none; }
+
+    .day.no-study { background: var(--holiday); }
+    .day.shabbat { background: #ffffff; border: 2px solid #000; }
+    .day.study { background: var(--study); }
+    .day.locked { box-shadow: inset 0 0 0 2px #9ab1c6; }
+    .day.done { background: #effaf1; }
+
+    .day-num {
+      font-size: .83rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .day-note {
+      font-size: .68rem;
+      line-height: 1.2;
+      color: #000;
+      word-break: keep-all;
+      overflow-wrap: normal;
+      display: block;
+    }
+
+    .management-toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .search-input {
+      flex: 1 1 340px;
+      min-width: 220px;
+      border: 1px solid #bfd1e1;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font: inherit;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    .management-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .toggle-btn {
+      border: 1px solid #bfd1e1;
+      background: #fff;
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .toggle-btn.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: transparent;
+    }
+
+    .toggle-btn:hover {
+      filter: brightness(1.02);
+    }
+
+    .toggle-btn:disabled {
+      opacity: .45;
+      cursor: not-allowed;
+      filter: none;
+    }
+
+    .management-note {
+      margin-bottom: 10px;
+      color: var(--muted);
+      font-size: .88rem;
+    }
+
+    .state-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid #d4e2ef;
+      background: #f7fbff;
+      color: #2f4d64;
+      font-size: .74rem;
+      font-weight: 800;
+      margin-left: 8px;
+    }
+
+    .state-badge.dirty {
+      background: #fff5e8;
+      border-color: #f0c995;
+      color: #8a5600;
+    }
+
+    .preview-box {
+      margin: 0 0 10px;
+      border: 1px solid #d8e6f2;
+      border-radius: 10px;
+      padding: 10px;
+      background: #f9fcff;
+      white-space: pre-wrap;
+      line-height: 1.45;
+      font-size: .83rem;
+      color: #26465d;
+      max-height: 180px;
+      overflow: auto;
+    }
+
+    .management-table-wrap {
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      max-height: 74vh;
+      background: #fff;
+      position: relative;
+    }
+
+    .management-month-separator {
+      height: 16px;
+      background: linear-gradient(180deg, rgba(255,255,255,0), rgba(255,248,221,0.3));
+      border-top: 1px solid #efe9d6;
+    }
+
+    table {
+      width: 100%;
+      min-width: 1380px;
+      border-collapse: collapse;
+      background: #fff;
+    }
+
+    th, td {
+      padding: 8px;
+      border-bottom: 1px solid #e4edf5;
+      font-size: .84rem;
+      vertical-align: top;
+      text-align: right;
+    }
+
+    th {
+      background: #f7fbff;
+      color: #1e3f59;
+      font-size: .8rem;
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      white-space: nowrap;
+    }
+
+    .management-month-header {
+      background: #f7fbff;
+      font-weight: 700;
+      color: #1e3f59;
+      position: sticky;
+      top: 32px;
+      z-index: 2;
+      border: 1px solid #e4edf5;
+      padding: 10px 8px;
+    }
+
+    tr.management-row.locked-row {
+      background: var(--locked);
+    }
+
+    tr.management-row.done-row {
+      background: var(--done);
+    }
+
+    tr.management-row.no-study-row {
+      background: #fcfcfc;
+    }
+
+    .drag-cell {
+      width: 38px;
+      text-align: center;
+      color: #6c8092;
+      font-weight: 700;
+    }
+
+    .field-display {
+      white-space: pre-wrap;
+      line-height: 1.45;
+    }
+
+    .field-edit {
+      display: none;
+      width: 100%;
+      border: 1px solid #bfd1e1;
+      border-radius: 8px;
+      padding: 7px 8px;
+      font: inherit;
+      color: var(--ink);
+      background: #fff;
+    }
+
+    .field-edit.textarea {
+      min-height: 80px;
+      resize: vertical;
+    }
+
+    .edit-mode .field-display {
+      display: none;
+    }
+
+    .edit-mode .field-edit {
+      display: block;
+    }
+
+    .field-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid #d4e2ef;
+      background: #f9fcff;
+      font-size: .78rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .status-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      font-weight: 700;
+    }
+
+    .small-btn {
+      border: 1px solid #bfd1e1;
+      background: #fff;
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: .78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .small-btn.primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff;
+      border-color: transparent;
+    }
+
+    .small-btn.warn {
+      background: #fff7e9;
+      border-color: #e5c78f;
+      color: #865d00;
+    }
+
+    .search-match {
+      outline: 2px solid rgba(47, 121, 183, 0.28);
+      outline-offset: -2px;
+    }
+
+    .hidden-row {
+      display: none;
+    }
+
+    .toast {
+      position: fixed;
+      left: 18px;
+      bottom: 18px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      color: #fff;
+      background: #12324d;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all .2s ease;
+      pointer-events: none;
+      z-index: 10;
+      font-size: .9rem;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .overview-day.drag-source { opacity: .55; }
+    .overview-day.drag-target { outline: 2px solid #2f79b7; outline-offset: -2px; }
+
+    @media (max-width: 1200px) {
+      .calendar-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 860px) {
+      .page { padding: 14px; }
+      .hero { padding: 18px; }
+      .tab-btn { flex: 1; }
+      .calendar-grid { grid-template-columns: 1fr; }
+      .audio-grid { grid-template-columns: 1fr; }
+      .monthly-yearly-table {
+        min-width: 1000px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <section class="hero">
+      <h1>התנ"ך היומי</h1>
+      <p>מערכת לימוד שנתית עם מסך יומי, מסך שנתי וקונסולת ניהול ועריכה</p>
+    </section>
+
+    <!-- Global Header (visible in all tabs) -->
+    <div id="globalHeader" class="global-header">
+      <div class="header-section">
+        <div class="header-title">ספרי התנ"ך</div>
+        <div id="booksLegend" class="books-list"></div>
+      </div>
+      <div class="header-section">
+        <div class="header-title">מקרא מצבים</div>
+        <div id="statusLegend" class="status-list"></div>
+      </div>
+    </div>
+
+    <nav class="tabs" id="tabs">
+      <button class="tab-btn active" data-tab="daily">מסך יומי</button>
+      <button class="tab-btn" data-tab="yearly">מסך חודשי</button>
+      <button class="tab-btn" data-tab="monthlyYearly">שיבוץ</button>
+      <button class="tab-btn" data-tab="management">עריכת תוכן</button>
+    </nav>
+
+    <div id="status" class="status loading">טוען נתונים...</div>
+
+    <section id="daily" class="panel active">
+      <div class="daily-card">
+        <p id="dailyDate" class="daily-date">--</p>
+        <h2 id="dailyTitle" class="daily-title">--</h2>
+        <p id="dailyText" class="daily-text">--</p>
+
+        <div class="daily-links">
+          <a id="dailySefaria" class="link-btn" href="#" target="_blank" rel="noopener noreferrer" style="display:none;">פתח בספריא</a>
+          <button id="dailyCopyBtn" class="action-btn" type="button">העתק לווצאפ</button>
+          <button id="dailySendBtn" class="action-btn" type="button">שלח לווצאפ</button>
+        </div>
+
+        <div class="audio-grid">
+          <div id="audioReadWrap" class="audio-box" style="display:none;">
+            <h4>קריאה</h4>
+            <audio id="audioRead" controls preload="none" style="width:100%"></audio>
+          </div>
+          <div id="audioExpWrap" class="audio-box" style="display:none;">
+            <h4>הסבר</h4>
+            <audio id="audioExp" controls preload="none" style="width:100%"></audio>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="yearly" class="panel">
+      <div id="yearlyLegend" class="legend"></div>
+      <div id="bookSummary" class="book-summary"></div>
+      <div id="calendar" class="calendar-grid"></div>
+    </section>
+
+    <section id="monthlyYearly" class="panel">
+      <div class="management-note">טבלה לוגית כמו בלוח המצורף: כל חודש בשורה, כותרות ימי שבוע חוזרות לאורך העמודות, וכל יום ממוקם לפי יום ההתחלה של החודש.</div>
+      <div id="monthlyLegend" class="legend"></div>
+      <div class="management-toolbar">
+        <div class="management-actions">
+          <button id="scheduleUndoBtn" class="toggle-btn" type="button">בטל</button>
+          <button id="scheduleRedoBtn" class="toggle-btn" type="button">בצע מחדש</button>
+          <button id="lockUntilTodayBtn" class="toggle-btn" type="button">נעל עד היום</button>
+          <button id="rescheduleUnlockedBtn" class="toggle-btn" type="button">שבץ מחדש לא נעולים</button>
+          <button id="rescheduleFullBtn" class="toggle-btn" type="button">שבץ מחדש לכל השנה</button>
+          <button id="saveScheduleBtn" class="toggle-btn primary" type="button">שמור שיבוץ</button>
+          <button id="downloadScheduleBtn" class="toggle-btn" type="button">ייצא שיבוץ</button>
+        </div>
+      </div>
+      <div class="management-note"><span id="scheduleDirtyBadge" class="state-badge">שיבוץ שמור</span> גרור תא אחד לתא אחר כדי להחליף שיבוץ.</div>
+      <div class="monthly-table-wrap">
+        <table class="monthly-yearly-table">
+          <thead id="monthlyYearlyHead"></thead>
+          <tbody id="monthlyYearlyBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="management" class="panel">
+      <div class="management-note">במסך זה עורכים תוכן בלבד. השיבוץ מתבצע רק בטבלת החודשים.</div>
+      <div class="management-toolbar">
+        <input id="searchInput" class="search-input" type="search" placeholder="חפש לפי תאריך, סדר, טקסט או קישור..." />
+        <div class="management-actions">
+          <button id="toggleEditBtn" class="toggle-btn primary" type="button">עריכה: כבויה</button>
+          <button id="restoreAllContentBtn" class="toggle-btn" type="button">שחזר את כל התוכן</button>
+          <button id="validateBtn" class="toggle-btn" type="button">בדיקת תקינות</button>
+          <button id="saveContentBtn" class="toggle-btn primary" type="button">שמור תוכן</button>
+          <button id="downloadContentBtn" class="toggle-btn" type="button">ייצא תוכן</button>
+          <button id="downloadFullBtn" class="toggle-btn" type="button">ייצא הכל</button>
+        </div>
+      </div>
+      <div class="editor-note"><span id="contentDirtyBadge" class="state-badge">תוכן שמור</span> ערוך טקסט/קישור, שחזר שורה במידת הצורך, וצפה בתצוגה מקדימה.</div>
+      <pre id="contentPreview" class="preview-box">תצוגה מקדימה של הודעת היום תופיע כאן.</pre>
+      <div class="management-table-wrap">
+        <table id="managementTable">
+          <thead>
+            <tr>
+              <th class="drag-cell">#</th>
+              <th>תאריך</th>
+              <th>סדר</th>
+              <th>ספר</th>
+              <th>יחידת לימוד</th>
+              <th>טקסט</th>
+              <th>קישור</th>
+              <th>פעולות</th>
+            </tr>
+          </thead>
+          <tbody id="managementBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast">הועתק!</div>
+
+  <script>
+    const STORAGE_KEY = "tanachyomi_calendar_state_v2";
+    const monthNames = ["תשרי", "חשון", "כסלו", "טבת", "שבט", "אדר", "אדר ב'", "ניסן", "אייר", "סיון", "תמוז", "אב", "אלול"];
+    const weekdayNames = ["יום ראשון", "יום שני", "יום שלישי", "יום רביעי", "יום חמישי", "יום שישי", "שבת"];
+    const topicPalette = ["#2f79b7", "#36a26d", "#cc8a2e", "#8a63be", "#c35274", "#3a91a3", "#9f6a3b", "#4e7dc2", "#5c9f49"];
+
+    const statusEl = document.getElementById("status");
+    const tabsEl = document.getElementById("tabs");
+    const panelEls = {
+      daily: document.getElementById("daily"),
+      yearly: document.getElementById("yearly"),
+      monthlyYearly: document.getElementById("monthlyYearly"),
+      management: document.getElementById("management")
+    };
+
+    const dailyDateEl = document.getElementById("dailyDate");
+    const dailyTitleEl = document.getElementById("dailyTitle");
+    const dailyTextEl = document.getElementById("dailyText");
+    const dailySefariaEl = document.getElementById("dailySefaria");
+    const dailyCopyBtnEl = document.getElementById("dailyCopyBtn");
+    const dailySendBtnEl = document.getElementById("dailySendBtn");
+    const audioReadEl = document.getElementById("audioRead");
+    const audioExpEl = document.getElementById("audioExp");
+    const audioReadWrapEl = document.getElementById("audioReadWrap");
+    const audioExpWrapEl = document.getElementById("audioExpWrap");
+
+    const yearlyLegendEl = document.getElementById("yearlyLegend");
+    const monthlyLegendEl = document.getElementById("monthlyLegend");
+    const bookSummaryEl = document.getElementById("bookSummary");
+    const calendarEl = document.getElementById("calendar");
+    const monthlyYearlyHeadEl = document.getElementById("monthlyYearlyHead");
+    const monthlyYearlyBodyEl = document.getElementById("monthlyYearlyBody");
+    const scheduleUndoBtnEl = document.getElementById("scheduleUndoBtn");
+    const scheduleRedoBtnEl = document.getElementById("scheduleRedoBtn");
+    const saveScheduleBtnEl = document.getElementById("saveScheduleBtn");
+    const downloadScheduleBtnEl = document.getElementById("downloadScheduleBtn");
+    const scheduleDirtyBadgeEl = document.getElementById("scheduleDirtyBadge");
+
+    const managementBodyEl = document.getElementById("managementBody");
+    const searchInputEl = document.getElementById("searchInput");
+    const toggleEditBtnEl = document.getElementById("toggleEditBtn");
+    const lockUntilTodayBtnEl = document.getElementById("lockUntilTodayBtn");
+    const rescheduleUnlockedBtnEl = document.getElementById("rescheduleUnlockedBtn");
+    const rescheduleFullBtnEl = document.getElementById("rescheduleFullBtn");
+    const restoreAllContentBtnEl = document.getElementById("restoreAllContentBtn");
+    const validateBtnEl = document.getElementById("validateBtn");
+    const saveContentBtnEl = document.getElementById("saveContentBtn");
+    const downloadContentBtnEl = document.getElementById("downloadContentBtn");
+    const downloadFullBtnEl = document.getElementById("downloadFullBtn");
+    const contentDirtyBadgeEl = document.getElementById("contentDirtyBadge");
+    const contentPreviewEl = document.getElementById("contentPreview");
+    const managementTableEl = document.getElementById("managementTable");
+
+    const toastEl = document.getElementById("toast");
+
+    let calendarData = [];
+        // Global header elements
+        const globalHeaderEl = document.getElementById("globalHeader");
+        const booksLegendEl = document.getElementById("booksLegend");
+        const statusLegendEl = document.getElementById("statusLegend");
+
+        // Tanakh books in traditional order with categories and comprehensive color map
+        const tanakhBooks = {
+          torah: ["בראשית", "שמות", "ויקרא", "במדבר", "דברים"],
+          neviim: ["יהושע", "שופטים", "שמואל א", "שמואל ב", "מלכים א", "מלכים ב", "ישעיהו", "ירמיהו", "יחזקאל", "הושע", "יואל", "עמוס", "עובדיה", "יונה", "מיכה", "נחום", "חבקוק", "צפניה", "חגי", "זכריה", "מלאכי"],
+          ketuvim: ["תהלים", "משלי", "איוב", "שיר השירים", "רות", "איכה", "קהלת", "אסתר", "דניאל", "עזרא", "נחמיה", "דברי הימים"]
+        };
+        const bookColorMap = {
+          "בראשית": "#e85d75", "שמות": "#d84055", "ויקרא": "#c62535", "במדבר": "#ff7a8f", "דברים": "#e85d75",
+          "יהושע": "#2f79b7", "שופטים": "#1e5a99", "שמואל א": "#3a8bc2", "שמואל ב": "#2d6fa0", "מלכים א": "#4a9edd", "מלכים ב": "#3b8bc8", "ישעיהו": "#1e5a99", "ירמיהו": "#2f79b7", "יחזקאל": "#3b8bc8", "הושע": "#2d6fa0", "יואל": "#4a9edd", "עמוס": "#1e5a99", "עובדיה": "#2f79b7", "יונה": "#3a8bc2", "מיכה": "#2d6fa0", "נחום": "#4a9edd", "חבקוק": "#1e5a99", "צפניה": "#2f79b7", "חגי": "#3b8bc8", "זכריה": "#2d6fa0", "מלאכי": "#4a9edd",
+          "תהלים": "#36a26d", "משלי": "#2d8a5e", "איוב": "#4abc7f", "שיר השירים": "#2d8a5e", "רות": "#36a26d", "איכה": "#4abc7f", "קהלת": "#2d8a5e", "אסתר": "#36a26d", "דניאל": "#4abc7f", "עזרא": "#2d8a5e", "נחמיה": "#36a26d", "דברי הימים": "#4abc7f"
+        };
+    let originalPool = [];
+    let originalContentByDate = new Map();
+    let topicColorMap = {};
+    let currentDailyDay = null;
+    let editMode = false;
+    let managementSearch = "";
+    let dragSourceIndex = null;
+    let dirtySchedule = false;
+    let dirtyContent = false;
+    let scheduleUndoStack = [];
+    let scheduleRedoStack = [];
+
+    function clone(value) {
+      return typeof structuredClone === "function" ? structuredClone(value) : JSON.parse(JSON.stringify(value));
+    }
+
+    function cleanString(value) {
+      return value == null ? "" : String(value);
+    }
+
+    function normalize(value) {
+      return cleanString(value).toLowerCase().trim();
+    }
+
+    function escapeHtml(value) {
+      return cleanString(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/\"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function isAudioUrl(url) {
+      const value = normalize(url);
+      return value.startsWith("http://") || value.startsWith("https://");
+    }
+
+    function showToast(message, isError = false) {
+      toastEl.textContent = message;
+      toastEl.style.background = isError ? "#8d2433" : "#12324d";
+      toastEl.classList.add("show");
+      setTimeout(() => toastEl.classList.remove("show"), 1400);
+    }
+
+    function updateDirtyBadges() {
+      scheduleDirtyBadgeEl.textContent = dirtySchedule ? "שיבוץ לא נשמר" : "שיבוץ שמור";
+      scheduleDirtyBadgeEl.classList.toggle("dirty", dirtySchedule);
+      contentDirtyBadgeEl.textContent = dirtyContent ? "תוכן לא נשמר" : "תוכן שמור";
+      contentDirtyBadgeEl.classList.toggle("dirty", dirtyContent);
+      scheduleUndoBtnEl.disabled = scheduleUndoStack.length === 0;
+      scheduleRedoBtnEl.disabled = scheduleRedoStack.length === 0;
+    }
+
+    function markDirty(type) {
+      if (type === "schedule") {
+        dirtySchedule = true;
+      }
+      if (type === "content") {
+        dirtyContent = true;
+      }
+      updateDirtyBadges();
+    }
+
+    function clearDirty(type) {
+      if (type === "schedule") {
+        dirtySchedule = false;
+      }
+      if (type === "content") {
+        dirtyContent = false;
+      }
+      updateDirtyBadges();
+    }
+
+    function snapshotScheduleState() {
+      return calendarData.map(day => ({
+        gregorian_date: day.gregorian_date,
+        study_unit: day.study_unit,
+        text: day.text,
+        link: day.link,
+        audio_read: day.audio_read,
+        audio_exp: day.audio_exp,
+        emoji_color: day.emoji_color,
+        is_no_study: day.is_no_study,
+        is_done: day.is_done,
+        is_locked: day.is_locked
+      }));
+    }
+
+    function applyScheduleState(snapshot) {
+      const map = new Map(snapshot.map(item => [item.gregorian_date, item]));
+      calendarData.forEach(day => {
+        const state = map.get(day.gregorian_date);
+        if (!state) return;
+        day.study_unit = state.study_unit;
+        day.text = state.text;
+        day.link = state.link;
+        day.audio_read = state.audio_read;
+        day.audio_exp = state.audio_exp;
+        day.emoji_color = state.emoji_color;
+        day.is_no_study = Boolean(state.is_no_study);
+        day.is_done = Boolean(state.is_done);
+        day.is_locked = Boolean(state.is_locked);
+      });
+    }
+
+    function pushScheduleHistory() {
+      scheduleUndoStack.push(snapshotScheduleState());
+      if (scheduleUndoStack.length > 80) {
+        scheduleUndoStack.shift();
+      }
+      scheduleRedoStack = [];
+    }
+
+    function renderGlobalHeader() {
+      if (!globalHeaderEl || !booksLegendEl || !statusLegendEl) return;
+      renderBooksLegend();
+      renderStatusLegend();
+    }
+
+    function renderBooksLegend() {
+      booksLegendEl.innerHTML = "";
+
+      const categories = [
+        { name: "Torah", key: "torah", label: "תורה", className: "cat-torah" },
+        { name: "Neviim", key: "neviim", label: "נביאים", className: "cat-neviim" },
+        { name: "Ketuvim", key: "ketuvim", label: "כתובים", className: "cat-ketuvim" }
+      ];
+
+      for (const category of categories) {
+        const categoryBooks = tanakhBooks[category.key];
+        if (!categoryBooks || categoryBooks.length === 0) continue;
+
+        const categoryDiv = document.createElement("div");
+        categoryDiv.className = `book-category ${category.className}`;
+
+        const label = document.createElement("span");
+        label.className = "book-category-label";
+        label.textContent = category.label;
+        categoryDiv.appendChild(label);
+
+        for (const book of categoryBooks) {
+          const color = bookColorMap[book] || topicColorMap[book] || "#999";
+          const bookItem = document.createElement("span");
+          bookItem.className = "book-item";
+          // border-style: 3px solid border with white background, black text
+          bookItem.style.borderColor = color;
+          bookItem.style.background = "#ffffff";
+          bookItem.style.color = "#000";
+          bookItem.textContent = book;
+          categoryDiv.appendChild(bookItem);
+        }
+
+        booksLegendEl.appendChild(categoryDiv);
+      }
+    }
+
+    function renderStatusLegend() {
+      statusLegendEl.innerHTML = "";
+
+      const statuses = [
+        ["אין לימוד", "#c7c7c7"],
+        ["בוצע", "#7fbf8f"],
+        ["נעול", "#9ab1c6"]
+      ];
+
+      for (const [name, color] of statuses) {
+        const item = document.createElement("div");
+        item.className = "legend-item";
+        item.style.borderColor = color;
+        item.style.background = "#ffffff";
+        item.style.color = "#000";
+        item.style.border = `3px solid ${color}`;
+        item.style.padding = "6px 10px";
+        item.style.borderRadius = "6px";
+        item.textContent = name;
+        statusLegendEl.appendChild(item);
+      }
+    }
+
+    function renderContentPreview(dayData) {
+      if (!dayData) {
+        contentPreviewEl.textContent = "תצוגה מקדימה של הודעת היום תופיע כאן.";
+        return;
+      }
+      contentPreviewEl.textContent = whatsappTemplate(dayData);
+    }
+
+    function validateContentConsistency() {
+      const issues = [];
+      for (const day of calendarData) {
+        if (day.is_no_study) continue;
+        const missing = [];
+        if (!cleanString(day.study_unit).trim()) missing.push("יחידת לימוד");
+        if (!cleanString(day.text).trim()) missing.push("טקסט");
+        if (!cleanString(day.link).trim()) missing.push("קישור");
+        if (missing.length > 0) {
+          issues.push(`${day.date}: חסר ${missing.join(", ")}`);
+        }
+      }
+      return issues;
+    }
+
+    function restoreContentByDate(gregorianDate) {
+      const original = originalContentByDate.get(gregorianDate);
+      const day = calendarData.find(item => item.gregorian_date === gregorianDate);
+      if (!original || !day) return false;
+      day.text = original.text;
+      day.link = original.link;
+      day.audio_read = original.audio_read;
+      day.audio_exp = original.audio_exp;
+      markDirty("content");
+      return true;
+    }
+
+    window.addEventListener("beforeunload", (event) => {
+      if (!dirtySchedule && !dirtyContent) return;
+      event.preventDefault();
+      event.returnValue = "";
+    });
+
+    function getTopicKey(dayData) {
+      if (!dayData || dayData.is_no_study || !dayData.study_unit) {
+        return "ללא לימוד";
+      }
+      const bookName = getBookName(dayData);
+      return bookName || "לימוד";
+    }
+
+    function getBookName(dayData) {
+      if (!dayData || !dayData.study_unit) {
+        return "";
+      }
+      const match = cleanString(dayData.study_unit).match(/^(.*?)\s+סדר\b/);
+      if (match && match[1]) {
+        return match[1].trim();
+      }
+      const parts = cleanString(dayData.study_unit).trim().split(/\s+/);
+      return parts[0] || "";
+    }
+
+    function getDayColor(dayData) {
+      if (dayData.weekday === "שבת") return topicColorMap["שבת"] || "#d8b247";
+      if (dayData.is_no_study) return topicColorMap["ללא לימוד"] || "#c7c7c7";
+      return topicColorMap[getTopicKey(dayData)] || "#2f79b7";
+    }
+
+    function getDayInMonth(dayData) {
+      return cleanString(dayData && (dayData.day_hebrew || dayData.day)).trim() || "-";
+    }
+
+    function getSederNumber(dayData) {
+      const unit = cleanString(dayData && dayData.study_unit);
+      const match = unit.match(/סדר\s+(.+)$/);
+      return match ? match[1].trim() : "-";
+    }
+
+    function buildTopicMap() {
+      const keys = [];
+      for (const day of calendarData) {
+        const key = getTopicKey(day);
+        if (key !== "ללא לימוד" && !keys.includes(key)) {
+          keys.push(key);
+        }
+      }
+      topicColorMap = { "ללא לימוד": "#c7c7c7", "שבת": "#d8b247" };
+      keys.forEach((key) => {
+        // Use comprehensive book color map if available, otherwise use palette
+        topicColorMap[key] = bookColorMap[key] || topicPalette[Object.keys(topicColorMap).length % topicPalette.length];
+      });
+    }
+
+    function renderLegend(container) {
+      container.innerHTML = "";
+      
+      // Books legend
+      const items = Object.entries(topicColorMap)
+        .filter(([key]) => key !== "שבת" && key !== "ללא לימוד")
+        .sort((a, b) => a[0].localeCompare(b[0], "he"));
+
+      const ordered = [["שבת", topicColorMap["שבת"]], ...items];
+      for (const [name, color] of ordered) {
+        const item = document.createElement("div");
+        item.className = "legend-item";
+        item.innerHTML = `<span class="dot" style="background:${color}"></span><span>${name}</span>`;
+        container.appendChild(item);
+      }
+
+      // Add separator
+      const separator = document.createElement("div");
+      separator.style.width = "100%";
+      separator.style.height = "1px";
+      separator.style.background = "#dce5ee";
+      separator.style.margin = "6px 0";
+      container.appendChild(separator);
+
+      // Special days and statuses
+      const specialItems = [
+        ["שבת", "#d8b247"],
+        ["לימוד רגיל", "#f4f9ff"],
+        ["ללא לימוד", "#c7c7c7"],
+        ["נעול", "#9ab1c6"],
+        ["הושלם", "#7fbf8f"]
+      ];
+      for (const [name, color] of specialItems) {
+        const item = document.createElement("div");
+        item.className = "legend-item";
+        item.innerHTML = `<span class="dot" style="background:${color}; border: 1px solid #ccc;"></span><span>${name}</span>`;
+        container.appendChild(item);
+      }
+    }
+
+    function buildBookSummary() {
+      const bookStats = new Map();
+      for (const day of calendarData) {
+        if (day.is_no_study) continue;
+        const book = getBookName(day) || getTopicKey(day);
+        if (!bookStats.has(book)) {
+          bookStats.set(book, { total: 0, done: 0 });
+        }
+        const stats = bookStats.get(book);
+        stats.total += 1;
+        if (day.is_done) stats.done += 1;
+      }
+      // Render only book names (no progress numbers)
+      bookSummaryEl.innerHTML = "";
+      [...bookStats.keys()].sort((a, b) => a.localeCompare(b, "he")).forEach((book, index) => {
+        const pill = document.createElement("div");
+        pill.className = "book-pill";
+        const color = topicColorMap[book] || topicPalette[index % topicPalette.length];
+        const safeBg = (String(color || "#999")).toLowerCase() === "#ffffff" ? "#f0f0f0" : color;
+        pill.style.background = safeBg;
+        pill.style.color = "#000";
+        pill.textContent = book;
+        bookSummaryEl.appendChild(pill);
+      });
+    }
+
+    function getTodayEntry() {
+      const today = new Date();
+      const iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+      return calendarData.find(day => day.gregorian_date === iso) || calendarData[0];
+    }
+
+    function updateDailyView(dayData) {
+      currentDailyDay = dayData || null;
+      if (!dayData) {
+        dailyDateEl.textContent = "--";
+        dailyTitleEl.textContent = "אין נתונים";
+        dailyTextEl.textContent = "";
+        dailyCopyBtnEl.disabled = true;
+        dailySendBtnEl.disabled = true;
+        return;
+      }
+
+      dailyDateEl.textContent = dayData.date || "";
+      const color = getDayColor(dayData);
+      const topic = dayData.weekday === "שבת" ? "שבת" : getTopicKey(dayData);
+      const book = getBookName(dayData);
+
+      if (dayData.is_no_study) {
+        dailyTitleEl.textContent = "אין לימוד";
+        dailyTextEl.textContent = dayData.study_unit || "";
+      } else {
+        // show only the book name in the daily title (no counts)
+        dailyTitleEl.textContent = book || topic || "";
+        dailyTextEl.textContent = dayData.text || "";
+      }
+
+      if (dayData.link) {
+        dailySefariaEl.href = dayData.link;
+        dailySefariaEl.style.display = "inline-flex";
+      } else {
+        dailySefariaEl.style.display = "none";
+      }
+
+      dailyCopyBtnEl.disabled = Boolean(dayData.is_no_study);
+      dailySendBtnEl.disabled = Boolean(dayData.is_no_study);
+
+      audioReadEl.removeAttribute("src");
+      audioExpEl.removeAttribute("src");
+      audioReadEl.load();
+      audioExpEl.load();
+
+      if (isAudioUrl(dayData.audio_read)) {
+        audioReadEl.src = dayData.audio_read;
+        audioReadWrapEl.style.display = "block";
+      } else {
+        audioReadWrapEl.style.display = "none";
+      }
+
+      if (isAudioUrl(dayData.audio_exp)) {
+        audioExpEl.src = dayData.audio_exp;
+        audioExpWrapEl.style.display = "block";
+      } else {
+        audioExpWrapEl.style.display = "none";
+      }
+
+      renderContentPreview(dayData);
+    }
+
+    function createDayCell(dayData) {
+      const cell = document.createElement("button");
+      cell.type = "button";
+      cell.className = "day";
+      cell.title = dayData.date;
+      
+      // Set cell styling based on status
+      if (dayData.weekday === "שבת") {
+        cell.style.background = "#ffffff";
+        cell.style.border = "2px solid #000";
+      } else if (dayData.is_no_study) {
+        cell.style.background = "var(--holiday)";
+        cell.style.borderRight = `3px solid ${getDayColor(dayData)}`;
+      } else {
+        cell.style.background = "var(--study)";
+        cell.style.borderRight = `3px solid ${getDayColor(dayData)}`;
+      }
+
+      if (dayData.is_no_study) {
+        cell.classList.add("no-study");
+      } else if (dayData.weekday === "שבת") {
+        cell.classList.add("shabbat");
+      } else {
+        cell.classList.add("study");
+      }
+      if (dayData.is_locked) cell.classList.add("locked");
+      if (dayData.is_done) cell.classList.add("done");
+
+      const dayNum = cleanString(dayData.day_hebrew || dayData.day);
+      // Build two-line display: Line1 = Book name, Line2 = Seder string (no prefix)
+      let bookLine = "";
+      let sederLine = "";
+      if (dayData.is_no_study) {
+        bookLine = "אין לימוד";
+        sederLine = "";
+      } else if (dayData.weekday === "שבת") {
+        bookLine = "שבת";
+        sederLine = "";
+      } else {
+        bookLine = getBookName(dayData) || "ללא לימוד";
+        const match = cleanString(dayData.study_unit).match(/סדר\s*(.+)$/i);
+        if (match && match[1]) {
+          sederLine = match[1].trim();
+        } else {
+          const s = getSederNumber(dayData);
+          sederLine = s && s !== "-" ? String(s) : "";
+        }
+      }
+
+      cell.innerHTML = `<div class="day-num">${escapeHtml(dayNum)}</div><div class="day-note">${escapeHtml(bookLine)}<br>${escapeHtml(sederLine)}</div>`;
+
+      cell.addEventListener("click", () => {
+        updateDailyView(dayData);
+        setActiveTab("daily");
+      });
+
+      return cell;
+    }
+
+    function renderYearlyView() {
+      calendarEl.innerHTML = "";
+      const monthGroups = {};
+      for (const day of calendarData) {
+        if (!monthGroups[day.month]) {
+          monthGroups[day.month] = [];
+        }
+        monthGroups[day.month].push(day);
+      }
+
+      for (const monthName of monthNames) {
+        const monthDays = monthGroups[monthName];
+        if (!monthDays || monthDays.length === 0) continue;
+
+        const monthEl = document.createElement("section");
+        monthEl.className = "month";
+
+        // Month grid: rightmost column reserved for month name; weekdays/days occupy columns 1..7
+        const gridWrap = document.createElement("div");
+        gridWrap.className = "month-grid";
+
+        const weekdaysEl = document.createElement("div");
+        weekdaysEl.className = "weekdays";
+        for (const wd of weekdayNames) {
+          const wdEl = document.createElement("div");
+          wdEl.className = "weekday";
+          wdEl.textContent = wd.replace("יום ", "");
+          weekdaysEl.appendChild(wdEl);
+        }
+
+        const daysEl = document.createElement("div");
+        daysEl.className = "days";
+        const firstWeekdayIndex = Math.max(0, weekdayNames.indexOf(monthDays[0].weekday));
+        for (let i = 0; i < firstWeekdayIndex; i++) {
+          const empty = document.createElement("div");
+          empty.className = "day empty";
+          daysEl.appendChild(empty);
+        }
+        for (const dayData of monthDays) {
+          daysEl.appendChild(createDayCell(dayData));
+        }
+
+        const monthNameCell = document.createElement("div");
+        monthNameCell.className = "month-name-cell-grid";
+        monthNameCell.textContent = `${monthName} ${monthDays[0].year_hebrew || ""}`.trim();
+
+        // append weekdays/days first, then month name cell (month name in dedicated rightmost column)
+        gridWrap.appendChild(weekdaysEl);
+        gridWrap.appendChild(daysEl);
+        gridWrap.appendChild(monthNameCell);
+        monthEl.appendChild(gridWrap);
+        calendarEl.appendChild(monthEl);
+      }
+    }
+
+    function renderMonthlyYearlyTable() {
+      monthlyYearlyHeadEl.innerHTML = "";
+      monthlyYearlyBodyEl.innerHTML = "";
+      const monthGroups = {};
+      for (const day of calendarData) {
+        if (!monthGroups[day.month]) {
+          monthGroups[day.month] = [];
+        }
+        monthGroups[day.month].push(day);
+      }
+
+      const occupiedSlots = Object.values(monthGroups).map(days => {
+        if (!days || days.length === 0) return 0;
+        const startOffset = Math.max(0, weekdayNames.indexOf(cleanString(days[0].weekday)));
+        return startOffset + days.length;
+      });
+      const rawSlots = Math.max(1, ...occupiedSlots);
+      const slotCount = Math.ceil(rawSlots / 7) * 7;
+
+      const headRow = document.createElement("tr");
+      const monthHead = document.createElement("th");
+      monthHead.textContent = "חודש";
+      headRow.appendChild(monthHead);
+      for (let slot = 0; slot < slotCount; slot++) {
+        const weekdayName = weekdayNames[slot % 7];
+        const dayHead = document.createElement("th");
+        dayHead.className = "monthly-day-header";
+        dayHead.textContent = weekdayName.replace("יום ", "");
+        headRow.appendChild(dayHead);
+      }
+      monthlyYearlyHeadEl.appendChild(headRow);
+
+      for (const monthName of monthNames) {
+        const monthDays = monthGroups[monthName];
+        if (!monthDays || monthDays.length === 0) continue;
+
+        monthDays.sort((a, b) => {
+          const aNum = Number(a.day) || 0;
+          const bNum = Number(b.day) || 0;
+          return aNum - bNum;
+        });
+
+        const row = document.createElement("tr");
+
+        const monthCell = document.createElement("td");
+        monthCell.className = "month-name-cell";
+        monthCell.textContent = `${monthName} ${monthDays[0].year_hebrew || ""}`.trim();
+        row.appendChild(monthCell);
+
+        const startOffset = Math.max(0, weekdayNames.indexOf(cleanString(monthDays[0].weekday)));
+        for (let slot = 0; slot < slotCount; slot++) {
+          const dayCell = document.createElement("td");
+          dayCell.className = "monthly-day-cell";
+
+          const dayIndex = slot - startOffset;
+          const day = dayIndex >= 0 && dayIndex < monthDays.length ? monthDays[dayIndex] : null;
+          if (!day) {
+            const empty = document.createElement("div");
+            empty.className = "monthly-empty";
+            empty.textContent = "-";
+            dayCell.appendChild(empty);
+            row.appendChild(dayCell);
+            continue;
+          }
+
+          const item = document.createElement("button");
+          item.type = "button";
+          item.className = "monthly-item";
+          item.style.borderRightColor = getDayColor(day);
+          if (day.weekday === "שבת") item.classList.add("shabbat");
+          if (day.is_no_study) item.classList.add("no-study");
+          if (day.is_locked) item.classList.add("locked");
+          if (day.is_done) item.classList.add("done");
+
+          const book = getBookName(day);
+
+          const hebrewDate = document.createElement("div");
+          hebrewDate.className = "hebrew-date";
+          hebrewDate.textContent = getDayInMonth(day);
+
+          const meta = document.createElement("div");
+          meta.className = "meta";
+          // two-line meta: book name then seder text (no dots, no 'סדר' prefix)
+          let sederText = "";
+          if (!day.is_no_study && day.weekday !== "שבת") {
+            const m = cleanString(day.study_unit).match(/סדר\s*(.+)$/i);
+            if (m && m[1]) sederText = m[1].trim();
+            else {
+              const s = getSederNumber(day);
+              if (s && s !== "-") sederText = String(s);
+            }
+          }
+          meta.innerHTML = `${escapeHtml(book || "ללא לימוד")}<br>${escapeHtml(sederText)}`;
+
+          item.appendChild(hebrewDate);
+          item.appendChild(meta);
+          if (!day.is_no_study) {
+            item.draggable = true;
+            item.addEventListener("dragstart", () => {
+              dragSourceIndex = calendarData.indexOf(day);
+              item.classList.add("drag-source");
+            });
+            item.addEventListener("dragend", () => {
+              dragSourceIndex = null;
+              item.classList.remove("drag-source");
+              document.querySelectorAll(".monthly-item.drag-target").forEach(el => el.classList.remove("drag-target"));
+            });
+            item.addEventListener("dragover", (event) => {
+              event.preventDefault();
+              item.classList.add("drag-target");
+            });
+            item.addEventListener("dragleave", () => {
+              item.classList.remove("drag-target");
+            });
+            item.addEventListener("drop", (event) => {
+              event.preventDefault();
+              item.classList.remove("drag-target");
+              if (dragSourceIndex == null) return;
+              const targetIndex = calendarData.indexOf(day);
+              if (targetIndex < 0 || dragSourceIndex === targetIndex) return;
+              swapStudyData(dragSourceIndex, targetIndex);
+            });
+          }
+          item.addEventListener("click", () => {
+            updateDailyView(day);
+            setActiveTab("daily");
+          });
+
+          dayCell.appendChild(item);
+
+          row.appendChild(dayCell);
+        }
+
+        monthlyYearlyBodyEl.appendChild(row);
+      }
+    }
+
+    function renderManagementTable() {
+      managementBodyEl.innerHTML = "";
+      calendarData.forEach((dayData, index) => {
+        const tr = document.createElement("tr");
+        tr.className = "management-row";
+        if (dayData.is_locked) tr.classList.add("locked-row");
+        if (dayData.is_done) tr.classList.add("done-row");
+        if (dayData.is_no_study) tr.classList.add("no-study-row");
+        tr.dataset.index = String(index);
+
+        const searchBlob = [
+          dayData.date,
+          dayData.study_unit,
+          dayData.text,
+          dayData.link,
+          dayData.audio_read,
+          dayData.audio_exp,
+          getBookName(dayData),
+          dayData.day_hebrew,
+          dayData.day
+        ].map(normalize).join(" ");
+        tr.dataset.search = searchBlob;
+
+        const tdIndex = document.createElement("td");
+        tdIndex.className = "drag-cell";
+        tdIndex.textContent = cleanString(dayData.day_hebrew || dayData.day);
+
+        const tdDate = document.createElement("td");
+        tdDate.textContent = dayData.date || "";
+
+        const tdOrder = document.createElement("td");
+        tdOrder.textContent = cleanString(dayData.study_unit);
+
+        const tdBook = document.createElement("td");
+        const bookName = getBookName(dayData) || getTopicKey(dayData);
+        const bookColor = getDayColor(dayData);
+        tdBook.innerHTML = `<span class="field-chip"><span class="dot" style="background:${bookColor}"></span>${bookName}</span>`;
+
+        const tdUnit = document.createElement("td");
+        tdUnit.innerHTML = `<div class="field-display">${escapeHtml(dayData.study_unit || "")}</div>`;
+
+        const tdText = document.createElement("td");
+        tdText.innerHTML = `
+          <div class="field-display">${escapeHtml(dayData.text || "")}</div>
+          <textarea class="field-edit textarea" data-field="text">${escapeHtml(dayData.text || "")}</textarea>
+        `;
+
+        const tdLink = document.createElement("td");
+        tdLink.innerHTML = `
+          <div class="field-display"><a href="${escapeHtml(dayData.link || "#")}" target="_blank" rel="noopener noreferrer">${escapeHtml(dayData.link || "")}</a></div>
+          <input class="field-edit" data-field="link" value="${escapeHtml(dayData.link || "")}" />
+        `;
+
+        const tdActions = document.createElement("td");
+        tdActions.innerHTML = `
+          <button type="button" class="small-btn preview-row-btn">תצוגה מקדימה</button>
+          <button type="button" class="small-btn warn restore-row-btn">שחזר שורה</button>
+        `;
+
+        tr.appendChild(tdIndex);
+        tr.appendChild(tdDate);
+        tr.appendChild(tdOrder);
+        tr.appendChild(tdBook);
+        tr.appendChild(tdUnit);
+        tr.appendChild(tdText);
+        tr.appendChild(tdLink);
+        tr.appendChild(tdActions);
+
+        managementBodyEl.appendChild(tr);
+
+        const textArea = tdText.querySelector("[data-field='text']");
+        const linkInput = tdLink.querySelector("[data-field='link']");
+        const previewRowBtn = tdActions.querySelector(".preview-row-btn");
+        const restoreRowBtn = tdActions.querySelector(".restore-row-btn");
+
+        const applyDisabledState = () => {
+          const disabled = !editMode;
+          textArea.disabled = disabled;
+          linkInput.disabled = disabled;
+        };
+        applyDisabledState();
+
+        textArea.addEventListener("input", (event) => {
+          dayData.text = event.target.value;
+          tr.dataset.search = [dayData.date, dayData.study_unit, dayData.text, dayData.link, dayData.audio_read, dayData.audio_exp, getBookName(dayData), dayData.day_hebrew, dayData.day].map(normalize).join(" ");
+          markDirty("content");
+          if (currentDailyDay && currentDailyDay.gregorian_date === dayData.gregorian_date) {
+            updateDailyView(dayData);
+          }
+        });
+
+        linkInput.addEventListener("input", (event) => {
+          dayData.link = event.target.value;
+          tr.dataset.search = [dayData.date, dayData.study_unit, dayData.text, dayData.link, dayData.audio_read, dayData.audio_exp, getBookName(dayData), dayData.day_hebrew, dayData.day].map(normalize).join(" ");
+          markDirty("content");
+          if (currentDailyDay && currentDailyDay.gregorian_date === dayData.gregorian_date) {
+            updateDailyView(dayData);
+          }
+        });
+
+        previewRowBtn.addEventListener("click", () => {
+          renderContentPreview(dayData);
+        });
+
+        restoreRowBtn.addEventListener("click", () => {
+          if (!restoreContentByDate(dayData.gregorian_date)) return;
+          renderManagementTable();
+          if (currentDailyDay && currentDailyDay.gregorian_date === dayData.gregorian_date) {
+            updateDailyView(dayData);
+          }
+          renderContentPreview(dayData);
+          showToast("התוכן בשורה שוחזר");
+        });
+
+        tr.addEventListener("click", () => {
+          renderContentPreview(dayData);
+        });
+      });
+
+      applyManagementFilter();
+      updateManagementEditMode();
+    }
+
+    function serializeCalendar() {
+      return calendarData.map(day => {
+        const copy = clone(day);
+        Object.keys(copy).forEach(key => {
+          if (key.startsWith("_")) delete copy[key];
+        });
+        return copy;
+      });
+    }
+
+    function persistState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(serializeCalendar()));
+      statusEl.textContent = `נשמר מקומית ${calendarData.length} ימים`;
+    }
+
+    function normalizeLoadedDay(day) {
+      return {
+        ...day,
+        study_unit: cleanString(day.study_unit),
+        text: cleanString(day.text),
+        link: cleanString(day.link),
+        audio_read: cleanString(day.audio_read),
+        audio_exp: cleanString(day.audio_exp),
+        emoji_color: cleanString(day.emoji_color),
+        date: cleanString(day.date),
+        month: cleanString(day.month),
+        weekday: cleanString(day.weekday),
+        day: day.day,
+        day_hebrew: cleanString(day.day_hebrew || day.day),
+        year_hebrew: cleanString(day.year_hebrew),
+        gregorian_date: cleanString(day.gregorian_date),
+        is_no_study: Boolean(day.is_no_study),
+        is_done: Boolean(day.is_done),
+        is_locked: Boolean(day.is_locked)
+      };
+    }
+
+    function mergeSavedState(baseData, savedData) {
+      if (!Array.isArray(savedData) || savedData.length === 0) {
+        return baseData.map(normalizeLoadedDay);
+      }
+      const savedMap = new Map(savedData.map(day => [day.gregorian_date || day.date, day]));
+      return baseData.map(day => normalizeLoadedDay({ ...day, ...(savedMap.get(day.gregorian_date) || {}) }));
+    }
+
+    function getOriginalPool() {
+      return originalPool.map(day => clone(day));
+    }
+
+    function resetAllLocksAndDone() {
+      calendarData.forEach(day => {
+        day.is_done = false;
+        day.is_locked = false;
+      });
+    }
+
+    function rescheduleFullYear() {
+      pushScheduleHistory();
+      const pool = getOriginalPool();
+      let poolIndex = 0;
+      calendarData.forEach(day => {
+        const wasNoStudy = day.is_no_study;
+        day.is_done = false;
+        day.is_locked = false;
+
+        if (wasNoStudy) {
+          day.study_unit = day.study_unit || "[אין לימוד]";
+          return;
+        }
+
+        const unit = pool[poolIndex++] || null;
+        if (unit) {
+          day.study_unit = unit.study_unit;
+          day.text = unit.text;
+          day.link = unit.link;
+          day.audio_read = unit.audio_read;
+          day.audio_exp = unit.audio_exp;
+          day.emoji_color = unit.emoji_color;
+          day.is_no_study = false;
+        } else {
+          day.study_unit = "[אין יחידות לימוד זמינות]";
+          day.text = "";
+          day.link = "";
+          day.audio_read = "";
+          day.audio_exp = "";
+          day.emoji_color = "";
+          day.is_no_study = true;
+        }
+      });
+
+      buildTopicMap();
+      renderAllViews();
+      markDirty("schedule");
+      showToast("הלוח שוחזר לכל השנה");
+    }
+
+    function rescheduleUnlocked() {
+      const firstUnlockedIndex = calendarData.findIndex(day => !day.is_locked);
+      if (firstUnlockedIndex < 0) {
+        showToast("כל הימים נעולים", true);
+        return;
+      }
+
+      pushScheduleHistory();
+
+      const pool = getOriginalPool();
+      let poolIndex = calendarData
+        .slice(0, firstUnlockedIndex)
+        .filter(day => !day.is_no_study)
+        .length;
+
+      for (let index = firstUnlockedIndex; index < calendarData.length; index++) {
+        const day = calendarData[index];
+        if (day.is_no_study) continue;
+
+        const unit = pool[poolIndex++] || null;
+        if (unit) {
+          day.study_unit = unit.study_unit;
+          day.text = unit.text;
+          day.link = unit.link;
+          day.audio_read = unit.audio_read;
+          day.audio_exp = unit.audio_exp;
+          day.emoji_color = unit.emoji_color;
+        }
+      }
+
+      buildTopicMap();
+      renderAllViews();
+      markDirty("schedule");
+      showToast("הימים שלא נעולים שובצו מחדש");
+    }
+
+    function lockUntilToday() {
+      pushScheduleHistory();
+      const today = new Date();
+      const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+      calendarData.forEach(day => {
+        if (day.gregorian_date && day.gregorian_date <= todayIso) {
+          day.is_done = true;
+          day.is_locked = true;
+        }
+      });
+      renderAllViews();
+      markDirty("schedule");
+      showToast("ננעל עד היום");
+    }
+
+    function toggleNoStudy(index) {
+      const day = calendarData[index];
+      if (!day) return;
+
+      if (!day._restoreSnapshot && !day.is_no_study) {
+        day._restoreSnapshot = {
+          study_unit: day.study_unit,
+          text: day.text,
+          link: day.link,
+          audio_read: day.audio_read,
+          audio_exp: day.audio_exp,
+          emoji_color: day.emoji_color,
+          is_done: day.is_done,
+          is_locked: day.is_locked
+        };
+      }
+
+      if (day.is_no_study) {
+        const snapshot = day._restoreSnapshot || null;
+        day.is_no_study = false;
+        if (snapshot) {
+          day.study_unit = snapshot.study_unit;
+          day.text = snapshot.text;
+          day.link = snapshot.link;
+          day.audio_read = snapshot.audio_read;
+          day.audio_exp = snapshot.audio_exp;
+          day.emoji_color = snapshot.emoji_color;
+          day.is_done = snapshot.is_done;
+          day.is_locked = snapshot.is_locked;
+        } else {
+          day.study_unit = day.study_unit && day.study_unit !== "[אין לימוד]" ? day.study_unit : "";
+        }
+      } else {
+        day.is_no_study = true;
+        day.is_done = false;
+        day.is_locked = false;
+        day.study_unit = "[אין לימוד]";
+      }
+
+      buildTopicMap();
+      renderAllViews();
+      markDirty("schedule");
+    }
+
+    function updateManagementEditMode() {
+      managementTableEl.classList.toggle("edit-mode", editMode);
+      toggleEditBtnEl.textContent = editMode ? "עריכה: פעילה" : "עריכה: כבויה";
+      document.querySelectorAll(".field-edit").forEach(input => {
+        input.disabled = !editMode;
+      });
+    }
+
+    function applyManagementFilter() {
+      const query = normalize(managementSearch);
+      document.querySelectorAll("#managementBody tr.management-row").forEach(row => {
+        const match = !query || normalize(row.dataset.search || "").includes(query);
+        row.classList.toggle("hidden-row", !match);
+        row.classList.toggle("search-match", match && query);
+      });
+    }
+
+    function swapStudyData(sourceIndex, targetIndex) {
+      const source = calendarData[sourceIndex];
+      const target = calendarData[targetIndex];
+      if (!source || !target || source.is_no_study || target.is_no_study) {
+        showToast("אפשר לגרור רק בין ימי לימוד", true);
+        return;
+      }
+
+      pushScheduleHistory();
+
+      const fields = ["study_unit", "text", "link", "audio_read", "audio_exp", "emoji_color"];
+      const temp = {};
+      for (const key of fields) temp[key] = source[key];
+      for (const key of fields) source[key] = target[key];
+      for (const key of fields) target[key] = temp[key];
+
+      buildTopicMap();
+      renderAllViews();
+      markDirty("schedule");
+      showToast("השיבוץ עודכן");
+    }
+
+    function undoSchedule() {
+      if (scheduleUndoStack.length === 0) {
+        showToast("אין פעולות לביטול", true);
+        return;
+      }
+      scheduleRedoStack.push(snapshotScheduleState());
+      const prev = scheduleUndoStack.pop();
+      applyScheduleState(prev);
+      buildTopicMap();
+      renderAllViews();
+      markDirty("schedule");
+      showToast("בוצע ביטול שיבוץ");
+    }
+
+    function redoSchedule() {
+      if (scheduleRedoStack.length === 0) {
+        showToast("אין פעולות לשחזור", true);
+        return;
+      }
+      scheduleUndoStack.push(snapshotScheduleState());
+      const next = scheduleRedoStack.pop();
+      applyScheduleState(next);
+      buildTopicMap();
+      renderAllViews();
+      markDirty("schedule");
+      showToast("בוצע שחזור שיבוץ");
+    }
+
+    function whatsappTemplate(dayData) {
+      const sederName = cleanString(dayData.study_unit).trim();
+      const audioRead = cleanString(dayData.audio_read).trim();
+      const audioExp = cleanString(dayData.audio_exp).trim();
+      const text = cleanString(dayData.text).trim();
+      return `▫️◻️◽🟦 ${sederName} 🟦◽◻️▫️\n\n🔹קריאה:\n${audioRead}\n\n🔹הסבר:\n${audioExp}\n\n\n${sederName}\n\n${text}`;
+    }
+
+    function whatsappShareUrl(dayData) {
+      return `https://wa.me/?text=${encodeURIComponent(whatsappTemplate(dayData))}`;
+    }
+
+    async function copyWhatsapp(dayData) {
+      try {
+        await navigator.clipboard.writeText(whatsappTemplate(dayData));
+        showToast("הועתק!");
+      } catch (error) {
+        showToast("ההעתקה נכשלה", true);
+      }
+    }
+
+    function sendWhatsapp(dayData) {
+      window.open(whatsappShareUrl(dayData), "_blank", "noopener,noreferrer");
+    }
+
+    function downloadJson(filename, payload) {
+      const data = payload || serializeCalendar();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename || "לוח_תשפו.json";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      showToast("הקובץ הורד");
+    }
+
+    function exportScheduleJson() {
+      const scheduleData = calendarData.map(day => ({
+        gregorian_date: day.gregorian_date,
+        date: day.date,
+        month: day.month,
+        weekday: day.weekday,
+        day: day.day,
+        day_hebrew: day.day_hebrew,
+        study_unit: day.study_unit,
+        is_no_study: day.is_no_study,
+        is_done: day.is_done,
+        is_locked: day.is_locked
+      }));
+      downloadJson("schedule_only.json", scheduleData);
+    }
+
+    function exportContentJson() {
+      const contentData = calendarData.map(day => ({
+        gregorian_date: day.gregorian_date,
+        date: day.date,
+        study_unit: day.study_unit,
+        text: day.text,
+        link: day.link,
+        audio_read: day.audio_read,
+        audio_exp: day.audio_exp
+      }));
+      downloadJson("content_only.json", contentData);
+    }
+
+    function saveScheduleChanges() {
+      persistState();
+      clearDirty("schedule");
+      showToast("שינויי השיבוץ נשמרו");
+    }
+
+    function saveContentChanges() {
+      persistState();
+      clearDirty("content");
+      showToast("שינויי התוכן נשמרו");
+    }
+
+    function restoreAllContent() {
+      calendarData.forEach(day => {
+        const original = originalContentByDate.get(day.gregorian_date);
+        if (!original) return;
+        day.text = original.text;
+        day.link = original.link;
+        day.audio_read = original.audio_read;
+        day.audio_exp = original.audio_exp;
+      });
+      renderAllViews();
+      markDirty("content");
+      showToast("כל התוכן שוחזר");
+    }
+
+    function renderAllViews() {
+      renderGlobalHeader();
+      updateDailyView(getTodayEntry());
+      renderContentPreview(currentDailyDay);
+      renderYearlyView();
+      renderMonthlyYearlyTable();
+      renderManagementTable();
+      applyManagementFilter();
+      updateManagementEditMode();
+      updateDirtyBadges();
+    }
+
+    function setActiveTab(tabName) {
+      const currentTabBtn = tabsEl.querySelector(".tab-btn.active");
+      const currentTab = currentTabBtn ? currentTabBtn.dataset.tab : null;
+      if (currentTab && currentTab !== tabName) {
+        if (currentTab === "monthlyYearly" && dirtySchedule) {
+          const ok = confirm("יש שינויי שיבוץ שלא נשמרו. לעבור בכל זאת?");
+          if (!ok) return;
+        }
+        if (currentTab === "management" && dirtyContent) {
+          const ok = confirm("יש שינויי תוכן שלא נשמרו. לעבור בכל זאת?");
+          if (!ok) return;
+        }
+      }
+      for (const btn of tabsEl.querySelectorAll(".tab-btn")) {
+        btn.classList.toggle("active", btn.dataset.tab === tabName);
+      }
+      Object.entries(panelEls).forEach(([name, panel]) => {
+        panel.classList.toggle("active", name === tabName);
+      });
+    }
+
+    tabsEl.addEventListener("click", (event) => {
+      const button = event.target.closest(".tab-btn");
+      if (!button) return;
+      setActiveTab(button.dataset.tab);
+    });
+
+    dailyCopyBtnEl.addEventListener("click", () => {
+      if (currentDailyDay && !currentDailyDay.is_no_study) {
+        copyWhatsapp(currentDailyDay);
+      }
+    });
+
+    dailySendBtnEl.addEventListener("click", () => {
+      if (currentDailyDay && !currentDailyDay.is_no_study) {
+        sendWhatsapp(currentDailyDay);
+      }
+    });
+
+    toggleEditBtnEl.addEventListener("click", () => {
+      editMode = !editMode;
+      renderManagementTable();
+      updateManagementEditMode();
+      showToast(editMode ? "עריכה פעילה" : "עריכה כבויה");
+    });
+
+    scheduleUndoBtnEl.addEventListener("click", () => undoSchedule());
+    scheduleRedoBtnEl.addEventListener("click", () => redoSchedule());
+    lockUntilTodayBtnEl.addEventListener("click", () => lockUntilToday());
+    rescheduleUnlockedBtnEl.addEventListener("click", () => rescheduleUnlocked());
+    rescheduleFullBtnEl.addEventListener("click", () => rescheduleFullYear());
+    saveScheduleBtnEl.addEventListener("click", () => saveScheduleChanges());
+    downloadScheduleBtnEl.addEventListener("click", () => exportScheduleJson());
+
+    restoreAllContentBtnEl.addEventListener("click", () => restoreAllContent());
+    validateBtnEl.addEventListener("click", () => {
+      const issues = validateContentConsistency();
+      if (issues.length === 0) {
+        showToast("ולידציה תקינה");
+        statusEl.textContent = "ולידציה תקינה: אין שדות חסרים";
+      } else {
+        const preview = issues.slice(0, 4).join(" | ");
+        statusEl.textContent = `נמצאו ${issues.length} בעיות: ${preview}`;
+        showToast("ולידציה מצאה שדות חסרים", true);
+      }
+    });
+    saveContentBtnEl.addEventListener("click", () => saveContentChanges());
+    downloadContentBtnEl.addEventListener("click", () => exportContentJson());
+    downloadFullBtnEl.addEventListener("click", () => downloadJson("לוח_תשפו.json", serializeCalendar()));
+
+    searchInputEl.addEventListener("input", (event) => {
+      managementSearch = event.target.value || "";
+      applyManagementFilter();
+    });
+
+    async function loadData() {
+      try {
+        statusEl.classList.add("loading");
+        statusEl.textContent = "טוען נתונים...";
+
+        const response = await fetch("לוח_תשפו.json", { cache: "no-store" });
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+
+        const baseData = await response.json();
+        originalContentByDate = new Map(
+          baseData.map(day => [
+            day.gregorian_date,
+            {
+              text: cleanString(day.text),
+              link: cleanString(day.link),
+              audio_read: cleanString(day.audio_read),
+              audio_exp: cleanString(day.audio_exp)
+            }
+          ])
+        );
+        originalPool = baseData
+          .map(normalizeLoadedDay)
+          .filter(day => !day.is_no_study)
+          .map(day => ({
+            study_unit: day.study_unit,
+            text: day.text,
+            link: day.link,
+            audio_read: day.audio_read,
+            audio_exp: day.audio_exp,
+            emoji_color: day.emoji_color
+          }));
+
+        const savedRaw = localStorage.getItem(STORAGE_KEY);
+        const savedData = savedRaw ? JSON.parse(savedRaw) : null;
+        calendarData = mergeSavedState(baseData, savedData);
+        dirtySchedule = false;
+        dirtyContent = false;
+        scheduleUndoStack = [];
+        scheduleRedoStack = [];
+
+        buildTopicMap();
+        renderAllViews();
+
+        statusEl.classList.remove("loading");
+        statusEl.textContent = `נטענו ${calendarData.length} ימים בהצלחה`;
+      } catch (error) {
+        console.error(error);
+        statusEl.classList.remove("loading");
+        statusEl.textContent = `שגיאה בטעינה: ${error.message}`;
+      }
+    }
+
+    loadData();
+  </script>
+</body>
+</html>
